@@ -26,6 +26,7 @@ declare global {
 
 interface YTPlayerInstance {
   getCurrentTime: () => number;
+  seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
   loadVideoById: (videoId: string) => void;
   destroy: () => void;
 }
@@ -35,6 +36,8 @@ interface KaraokePlayerProps {
 }
 
 export function KaraokePlayer({ song }: KaraokePlayerProps) {
+  const hasSong = Boolean(song);
+
   const [currentTime, setCurrentTime] = useState(0);
   const [lyrics, setLyrics] = useState<LyricLine[]>([]);
   const [plainLyrics, setPlainLyrics] = useState<string | null>(null);
@@ -44,8 +47,6 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const { semitones, presets, setPitch, stepPitch, resetPitch } =
     usePitchControl(0);
-
-  const hasSong = Boolean(song);
 
   useEffect(() => {
     if (!song) return;
@@ -90,11 +91,6 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
           rel: 0,
           modestbranding: 1,
         },
-        events: {
-          onReady: () => {
-            setCurrentTime(0);
-          },
-        },
       });
     };
 
@@ -123,16 +119,23 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
     };
   }, [song]);
 
+  const handleSeek = (seconds: number) => {
+    playerRef.current?.seekTo(seconds, true);
+    setCurrentTime(seconds);
+  };
+
   if (!song) {
     return (
-      <div className='flex min-h-105 flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-8 text-center'>
-        <Music2 className='mb-3 h-10 w-10 text-zinc-500' />
-        <h2 className='text-lg font-semibold text-zinc-200'>
-          Pilih lagu karaoke untuk mulai bernyanyi
+      <div className='relative flex min-h-[460px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-emerald-500/10 via-zinc-900/70 to-zinc-950 p-8 text-center backdrop-blur-2xl'>
+        <div className='mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-400/15 ring-1 ring-emerald-400/30'>
+          <Music2 className='h-8 w-8 text-emerald-400' />
+        </div>
+        <h2 className='text-xl font-bold tracking-tight text-white'>
+          Siap bernyanyi seperti di studio?
         </h2>
-        <p className='mt-1 max-w-md text-sm text-zinc-400'>
-          Cari judul lagu di kolom pencarian, lalu klik salah satu hasil untuk
-          memuat video dan lirik sinkron.
+        <p className='mt-2 max-w-md text-sm leading-relaxed text-zinc-400'>
+          Pilih salah satu lagu di samping atau gunakan tombol pencarian cepat
+          di atas untuk memuat video dan lirik sinkron.
         </p>
       </div>
     );
@@ -140,18 +143,29 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
 
   return (
     <div className='space-y-4'>
-      <div className='overflow-hidden rounded-2xl border border-zinc-800 bg-black'>
+      <div className='overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_24px_80px_rgba(0,0,0,0.65)]'>
         <div className='aspect-video w-full'>
           <div id='yt-karaoke-player' className='h-full w-full' />
         </div>
       </div>
 
-      <div className='flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4'>
-        <div className='min-w-0'>
-          <h2 className='truncate text-base font-semibold text-zinc-100'>
-            {song.title}
-          </h2>
-          <p className='truncate text-xs text-zinc-400'>{song.channelTitle}</p>
+      <div className='flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/[0.04] px-5 py-4 backdrop-blur-2xl'>
+        <div className='flex min-w-0 items-center gap-3.5'>
+          {song.thumbnail && (
+            <img
+              src={song.thumbnail}
+              alt={song.title}
+              className='h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-white/15'
+            />
+          )}
+          <div className='min-w-0'>
+            <h2 className='truncate text-base font-bold text-white'>
+              {song.title}
+            </h2>
+            <p className='truncate text-xs text-zinc-400'>
+              {song.channelTitle}
+            </p>
+          </div>
         </div>
 
         <div className='flex flex-wrap items-center gap-2'>
@@ -160,33 +174,33 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
               key={preset.label}
               type='button'
               onClick={() => setPitch(preset.semitones)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 semitones === preset.semitones
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                  ? 'bg-emerald-400 text-zinc-950 shadow-[0_0_20px_rgba(52,211,153,0.4)]'
+                  : 'bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] hover:text-white'
               }`}
             >
               {preset.label}
             </button>
           ))}
 
-          <div className='flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1'>
+          <div className='flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1'>
             <button
               type='button'
               onClick={() => stepPitch(-1)}
               aria-label='Turunkan nada'
-              className='rounded p-1 text-zinc-300 hover:bg-zinc-800'
+              className='rounded-full p-1 text-zinc-300 transition hover:bg-white/10 hover:text-white'
             >
               <Minus className='h-3.5 w-3.5' />
             </button>
-            <span className='min-w-12 text-center text-xs font-semibold text-amber-400'>
+            <span className='min-w-12 text-center font-mono text-xs font-bold text-emerald-300'>
               {semitones > 0 ? `+${semitones}` : semitones} st
             </span>
             <button
               type='button'
               onClick={() => stepPitch(1)}
               aria-label='Naikkan nada'
-              className='rounded p-1 text-zinc-300 hover:bg-zinc-800'
+              className='rounded-full p-1 text-zinc-300 transition hover:bg-white/10 hover:text-white'
             >
               <Plus className='h-3.5 w-3.5' />
             </button>
@@ -194,7 +208,7 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
               type='button'
               onClick={resetPitch}
               aria-label='Reset nada'
-              className='rounded p-1 text-zinc-400 hover:bg-zinc-800'
+              className='rounded-full p-1 text-zinc-400 transition hover:bg-white/10 hover:text-white'
             >
               <RotateCcw className='h-3.5 w-3.5' />
             </button>
@@ -203,11 +217,12 @@ export function KaraokePlayer({ song }: KaraokePlayerProps) {
       </div>
 
       <LyricsDisplay
-        lyrics={lyrics}
-        plainLyrics={plainLyrics}
-        matchedTrack={matchedTrack}
-        currentTime={currentTime}
-        isLoading={isLoadingLyrics}
+        lyrics={hasSong ? lyrics : []}
+        plainLyrics={hasSong ? plainLyrics : null}
+        matchedTrack={hasSong ? matchedTrack : null}
+        currentTime={hasSong ? currentTime : 0}
+        isLoading={hasSong && isLoadingLyrics}
+        onSeek={handleSeek}
       />
     </div>
   );
