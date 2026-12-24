@@ -27,7 +27,7 @@ export default function HomePage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Gagal mencari lagu.');
+        throw new Error(data.error || 'Music not found');
       }
 
       const results: Song[] = Array.isArray(data.songs) ? data.songs : [];
